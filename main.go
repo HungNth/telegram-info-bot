@@ -2,7 +2,10 @@ package main
 
 import (
 	"context"
+	_ "embed"
 	"errors"
+	"flag"
+	"fmt"
 	"log"
 	"os"
 	"os/signal"
@@ -14,6 +17,9 @@ import (
 	"github.com/go-telegram/bot/models"
 	"github.com/joho/godotenv"
 )
+
+//go:embed VERSION
+var version string
 
 func loadToken() (string, error) {
 	if err := godotenv.Load(); err != nil && !errors.Is(err, os.ErrNotExist) {
@@ -27,6 +33,13 @@ func loadToken() (string, error) {
 }
 
 func main() {
+	showVersion := flag.Bool("version", false, "print the bot version and exit")
+	flag.Parse()
+	if *showVersion {
+		fmt.Println(strings.TrimSpace(version))
+		return
+	}
+
 	token, err := loadToken()
 	if err != nil {
 		log.Fatal(err)

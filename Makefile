@@ -8,5 +8,5 @@ EXE := .exe
 endif
 
 .PHONY: build
-build:
+build: VERSION
 	go build -trimpath -o bin/tginfo-bot$(EXE) .
