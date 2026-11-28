@@ -50,7 +50,7 @@ Run one polling process per token. If a token previously used a webhook, call `d
 
 ## Build for the target host
 
-From the project root, run `make build` with Go and GNU Make installed. The default target uses the build machine's operating system and CPU architecture.
+From the project root, run `make build` with Go and GNU Make installed. The default target uses the build machine's operating system and CPU architecture. Each executable embeds the version from [VERSION](../VERSION). Run the executable with `--version` to read it, including on a host without a token.
 
 | Target | Executable | Run from the project root |
 | --- | --- | --- |
@@ -61,32 +61,19 @@ To build for a 64-bit ARM Linux homelab from another host, run `make build GOOS=
 
 ## Run as a Linux user service
 
-Copy the Linux executable and [tginfo-bot.service](../tginfo-bot.service) to the same staging directory on the Linux host. Run these commands there as the user who will run the bot. The unit starts `~/.local/bin/tginfo-bot`, reads `.env` from `~/.config/telegram-id-bot`, and restarts the process after 10 seconds if it fails.
+Follow the [Linux installer instructions](../README.md#install-on-linux). The executable, `.env`, and [tginfo-bot.service](../tginfo-bot.service) share the directory `~/telegram-info-bot`. The unit uses this as its working directory and restarts the bot after 10 seconds if it fails.
 
-If upgrading an existing installation, first stop and disable the previous unit with `systemctl --user disable --now telegram-id-bot.service`. The new unit uses the same configuration directory.
-
-```sh
-install -d -m 700 "$HOME/.config/telegram-id-bot"
-mkdir -p "$HOME/.local/bin" "$HOME/.config/systemd/user"
-install -m 0755 tginfo-bot "$HOME/.local/bin/tginfo-bot"
-install -m 0644 tginfo-bot.service "$HOME/.config/systemd/user/tginfo-bot.service"
-```
-
-On first install, create the token file and set `TELEGRAM_BOT_TOKEN` before starting the service.
+When moving from the old layout, use the token in `~/.config/telegram-id-bot/.env` to configure the new installation. Stop and disable the old service using its installed unit name before starting the new one. If the previous setup installed a regular file at `~/.config/systemd/user/tginfo-bot.service`, move that file to a backup location before enabling the new unit so systemd can link it.
 
 ```sh
-touch "$HOME/.config/telegram-id-bot/.env"
-chmod 600 "$HOME/.config/telegram-id-bot/.env"
-nano "$HOME/.config/telegram-id-bot/.env"
+cd ~/telegram-info-bot
+nano .env
+systemctl --user enable "$PWD/tginfo-bot.service"
+systemctl --user start tginfo-bot.service
+systemctl --user status tginfo-bot.service
 ```
 
-```sh
-loginctl enable-linger "$USER"
-systemctl --user daemon-reload
-systemctl --user enable --now tginfo-bot.service
-```
-
-Lingering starts the user manager at boot and keeps it running after logout. If enabling it requires administrator privileges, run `sudo loginctl enable-linger "$USER"`. Run the `systemctl --user` commands as the bot's user. [loginctl](https://www.freedesktop.org/software/systemd/man/latest/loginctl.html) · [systemd.service](https://www.freedesktop.org/software/systemd/man/latest/systemd.service.html)
+For startup at boot and continued operation after logout, run `loginctl enable-linger "$USER"`. If enabling it requires administrator privileges, run `sudo loginctl enable-linger "$USER"`. Run the `systemctl --user` commands as the bot's user. [loginctl](https://www.freedesktop.org/software/systemd/man/latest/loginctl.html) · [systemd.service](https://www.freedesktop.org/software/systemd/man/latest/systemd.service.html)
 
 ### Status and logs
 

@@ -3,8 +3,8 @@ Description=Telegram ID Bot
 
 [Service]
 Type=exec
-WorkingDirectory=%h/.config/telegram-id-bot
-ExecStart=%h/.local/bin/tginfo-bot
+WorkingDirectory=%h/telegram-info-bot
+ExecStart="%h/telegram-info-bot/tginfo-bot"
 Restart=on-failure
 RestartSec=10s
 
