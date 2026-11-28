@@ -2,7 +2,24 @@
 
 Send `/id` to find your Telegram User ID. To get a Group ID and Topic ID, add the bot to the group and send `/id@YourBot` inside the topic. Replace `YourBot` with your bot's Telegram username.
 
-## Build and run
+## Install on Linux
+
+On a Linux amd64 or arm64 machine, run these commands as the user who will run the bot.
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/HungNth/telegram-info-bot/main/install.sh -o install.sh
+sh install.sh
+```
+
+The installer downloads the latest stable release into `~/telegram-info-bot`. Set `TELEGRAM_BOT_TOKEN` in the new `.env`, then run the systemd commands printed by the installer. To update, rerun the installer and follow its restart instructions. Your existing `.env` is preserved. For an installation using the previous directory layout, see [Linux user service setup](docs/telegram-id-bot.md#run-as-a-linux-user-service).
+
+## Download a binary
+
+Choose your OS and CPU from [GitHub Releases](https://github.com/HungNth/telegram-info-bot/releases/latest). Use `darwin` for macOS, `amd64` for Intel or AMD x86-64, and `arm64` for Apple Silicon or other 64-bit ARM machines. Rename the file to `tginfo-bot.exe` on Windows or `tginfo-bot` on macOS and Linux. On macOS and Linux, run `chmod +x tginfo-bot`.
+
+In the directory containing the executable, create a file named `.env` with `TELEGRAM_BOT_TOKEN=your_bot_token`. From that directory run `.\tginfo-bot.exe` in PowerShell or `./tginfo-bot` on macOS and Linux. Pass `--version` to print the embedded version and exit.
+
+## Build and run from source
 
 You need Go 1.22 or later and GNU Make to build the bot. The machine running it needs the executable, a bot token, and an outbound HTTPS connection to Telegram.
 
@@ -34,6 +51,15 @@ Type `/` to see the command menu. Use `/help` in a private chat or `/help@YourBo
 ## Deploy on another machine
 
 For a 64-bit ARM Linux host, run `make build GOOS=linux GOARCH=arm64` and copy `bin/tginfo-bot` to the host. Use `GOARCH=amd64` for x86-64. Builds with the same executable name overwrite the previous file in `bin/`.
+
+To publish a release, commit the desired stable version in [VERSION](VERSION), then tag that commit and push the tag. For version `0.1.0`, run:
+
+```sh
+git tag v0.1.0
+git push origin v0.1.0
+```
+
+The [release workflow](.github/workflows/release.yml) runs only on a version tag push. It checks that the tag matches `v` followed by the value in `VERSION`, runs the tests, builds all six executables, and publishes them under the pushed tag.
 
 To start the bot at boot and view its logs, follow the [Linux user service instructions](docs/telegram-id-bot.md#run-as-a-linux-user-service). The [bot specification](docs/telegram-id-bot.md) covers configuration, Telegram fields, and acceptance checks.
 
