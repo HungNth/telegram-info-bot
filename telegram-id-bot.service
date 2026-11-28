@@ -1,0 +1,12 @@
+[Unit]
+Description=Telegram ID Bot
+
+[Service]
+Type=exec
+WorkingDirectory=%h/.config/telegram-id-bot
+ExecStart=%h/.local/bin/tginfo-bot
+Restart=on-failure
+RestartSec=10s
+
+[Install]
+WantedBy=default.target

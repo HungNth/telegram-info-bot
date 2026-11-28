@@ -1,6 +1,6 @@
 # Đặc tả Telegram ID Bot bằng Go cho homelab
 
-Bot nhận tin qua Telegram Bot API và trả về User ID, Chat ID của cuộc trò chuyện riêng, Group ID, Channel ID và Topic ID khi Telegram cung cấp. Build một file thực thi theo kiến trúc Linux của homelab. Bot đọc token từ `.env`, dùng long polling và chạy dưới `systemd --user`. Homelab cần kết nối HTTPS ra Telegram. Máy chạy bot chỉ cần file thực thi, cấu hình và unit systemd. [Telegram Bot API — Getting updates](https://core.telegram.org/bots/api#getting-updates) · [Go — Compile and install](https://go.dev/doc/tutorial/compile-install)
+Bot nhận tin qua Telegram Bot API và trả về User ID, Chat ID của cuộc trò chuyện riêng, Group ID, Channel ID và Topic ID khi Telegram cung cấp. Makefile mặc định build cho hệ điều hành và kiến trúc CPU của máy hiện tại. Máy chạy bot cần file thực thi, cấu hình token và kết nối HTTPS ra Telegram để nhận tin qua long polling. Trên homelab Linux có thể dùng `systemd --user` để tự khởi động bot. [Telegram Bot API — Getting updates](https://core.telegram.org/bots/api#getting-updates) · [Go — Compile and install](https://go.dev/doc/tutorial/compile-install)
 
 ## Hành vi của bot
 
@@ -32,7 +32,7 @@ Khi forward một tin thường từ group hoặc topic vào DM, `forward_origin
 
 ## Cấu hình ứng dụng
 
-Ứng dụng cần một biến trong `.env`.
+Chép `.env.example` thành `.env` trong thư mục làm việc của tiến trình bot và điền token do BotFather cấp. Chỉ cần token khi chạy bot.
 
 ```dotenv
 TELEGRAM_BOT_TOKEN=replace_with_botfather_token
@@ -43,89 +43,34 @@ TELEGRAM_BOT_TOKEN=replace_with_botfather_token
 - Đặt `.env` ngoài thư mục mã nguồn khi triển khai, cấp quyền `0600` trên Linux và bỏ qua `.env` trong Git. Khi tạo dự án, dùng `.env.example` với giá trị mẫu.
 - ID được đọc từ update khi bot chạy. Bản này không cần database hay danh sách ID cấu hình sẵn. [godotenv — Usage](https://github.com/joho/godotenv#usage)
 
-## Tham khảo long polling của `go-telegram/bot`
+## Nhận tin qua long polling
 
-Khung Go dưới đây khởi tạo bot, đăng ký `message` và `channel_post`, rồi giữ tiến trình chạy đến khi nhận tín hiệu dừng. Handler chỉ ghi loại update để kiểm tra đường nhận tin. Khi triển khai, thay phần đó bằng các quy tắc đọc ID và gọi `SendMessage` ở trên. [Ví dụ upstream](https://github.com/go-telegram/bot#readme) · [Tài liệu package Go](https://pkg.go.dev/github.com/go-telegram/bot) · [Các kiểu dữ liệu của bot](https://pkg.go.dev/github.com/go-telegram/bot/models)
-
-```go
-package main
-
-import (
-	"context"
-	"errors"
-	"log"
-	"os"
-	"os/signal"
-	"strings"
-	"syscall"
-
-	"github.com/go-telegram/bot"
-	"github.com/go-telegram/bot/models"
-	"github.com/joho/godotenv"
-)
-
-func main() {
-	if err := godotenv.Load(); err != nil && !errors.Is(err, os.ErrNotExist) {
-		log.Fatal("cannot load .env")
-	}
-	token := strings.TrimSpace(os.Getenv("TELEGRAM_BOT_TOKEN"))
-	if token == "" {
-		log.Fatal("TELEGRAM_BOT_TOKEN is required")
-	}
-
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-	defer stop()
-
-	b, err := bot.New(token,
-		bot.WithAllowedUpdates(bot.AllowedUpdates{"message", "channel_post"}),
-		bot.WithDefaultHandler(handleUpdate),
-		bot.WithErrorsHandler(func(error) {
-			log.Print("Telegram polling error")
-		}),
-	)
-	if err != nil {
-		log.Fatal("cannot initialize Telegram bot")
-	}
-
-	log.Print("Telegram long polling started")
-	b.Start(ctx)
-}
-
-func handleUpdate(_ context.Context, _ *bot.Bot, update *models.Update) {
-	switch {
-	case update.Message != nil:
-		log.Print("received message update")
-	case update.ChannelPost != nil:
-		log.Print("received channel_post update")
-	}
-}
-```
+Bot kiểm tra token bằng `getMe` khi khởi động, sau đó nhận `message` và `channel_post` cho đến khi tiến trình nhận tín hiệu dừng. Xem [main.go](main.go) và [reply.go](reply.go).
 
 Với bot token đã dùng webhook, gỡ webhook bằng `deleteWebhook` trước khi chuyển sang polling. Giữ các update đang chờ bằng cách để `drop_pending_updates` ở `false`. Mỗi token chỉ chạy một tiến trình polling. Nếu gặp lỗi `409`, kiểm tra webhook cũ hoặc tiến trình dùng cùng token. [Telegram Bot API — getUpdates và deleteWebhook](https://core.telegram.org/bots/api#getupdates)
 
-## Build file thực thi Linux
+## Build và chạy trên Windows, macOS và Linux
 
-Khi đã có `main.go`, chạy `go mod init telegram-id-bot` nếu dự án chưa có `go.mod`, sau đó chạy `go get github.com/go-telegram/bot github.com/joho/godotenv` và `go mod tidy`. Lưu `go.mod` và `go.sum` cùng mã nguồn để lần build sau dùng đúng phiên bản thư viện.
-
-Trên homelab, dùng `uname -m` để chọn `amd64` cho `x86_64` hoặc `arm64` cho `aarch64`. Cả hai lệnh dưới đây đều build sang Linux. Chỉ cần build bản phù hợp với máy đích. [Go — Kiến trúc được hỗ trợ](https://go.dev/doc/install/source#environment)
+Dùng Go và GNU Make trên máy build. Từ thư mục gốc của dự án, chạy lệnh sau để build cho máy hiện tại.
 
 ```bash
-# Máy build chạy Linux
-CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -o telegram-id-bot .
+make build
 ```
 
-```powershell
-# Máy build chạy Windows, dùng PowerShell
-$env:CGO_ENABLED = '0'
-$env:GOOS = 'linux'
-$env:GOARCH = 'amd64'
-go build -trimpath -o telegram-id-bot .
-Remove-Item Env:CGO_ENABLED, Env:GOOS, Env:GOARCH
+| Hệ điều hành đích | File thực thi | Lệnh chạy từ thư mục gốc khi thử tại chỗ |
+| --- | --- | --- |
+| Windows | `bin/tginfo-bot.exe` | `.\bin\tginfo-bot.exe` (PowerShell) |
+| macOS, Linux | `bin/tginfo-bot` | `./bin/tginfo-bot` |
+
+Để build từ Windows hoặc macOS cho homelab Linux dùng CPU ARM64, chạy lệnh dưới đây. Với máy đích x86-64, thay `arm64` bằng `amd64`. Mỗi lần build sẽ ghi đè file cùng tên trong `bin/`. [Go — Hệ điều hành và kiến trúc được hỗ trợ](https://go.dev/doc/install/source#environment)
+
+```sh
+make build GOOS=linux GOARCH=arm64
 ```
 
 ## Cài `systemd --user` trên homelab
 
-Chép `telegram-id-bot` sang homelab. Lưu nội dung dưới đây thành `telegram-id-bot.service` cạnh file thực thi. `%h` là thư mục home của tài khoản chạy bot. Unit đặt thư mục làm việc ở `~/.config/telegram-id-bot` để ứng dụng tìm thấy `.env`. `Restart=on-failure` chạy lại tiến trình sau 10 giây nếu nó lỗi. [systemd.service](https://www.freedesktop.org/software/systemd/man/latest/systemd.service.html) · [systemd.exec](https://www.freedesktop.org/software/systemd/man/latest/systemd.exec.html)
+Chép bản Linux `bin/tginfo-bot` sang homelab. Chép [telegram-id-bot.service](telegram-id-bot.service) vào cùng thư mục. `%h` là thư mục home của tài khoản chạy bot. Unit đặt thư mục làm việc ở `~/.config/telegram-id-bot` để ứng dụng tìm thấy `.env`. `Restart=on-failure` chạy lại tiến trình sau 10 giây nếu nó lỗi. [systemd.service](https://www.freedesktop.org/software/systemd/man/latest/systemd.service.html) · [systemd.exec](https://www.freedesktop.org/software/systemd/man/latest/systemd.exec.html)
 
 ```ini
 [Unit]
@@ -134,7 +79,7 @@ Description=Telegram ID Bot
 [Service]
 Type=exec
 WorkingDirectory=%h/.config/telegram-id-bot
-ExecStart=%h/.local/bin/telegram-id-bot
+ExecStart=%h/.local/bin/tginfo-bot
 Restart=on-failure
 RestartSec=10s
 
@@ -147,7 +92,7 @@ Chạy các lệnh sau trên homelab bằng tài khoản sẽ chạy bot. Tạo 
 ```bash
 install -d -m 700 "$HOME/.config/telegram-id-bot"
 mkdir -p "$HOME/.local/bin" "$HOME/.config/systemd/user"
-install -m 0755 telegram-id-bot "$HOME/.local/bin/telegram-id-bot"
+install -m 0755 tginfo-bot "$HOME/.local/bin/tginfo-bot"
 install -m 0644 telegram-id-bot.service "$HOME/.config/systemd/user/telegram-id-bot.service"
 
 touch "$HOME/.config/telegram-id-bot/.env"
@@ -181,5 +126,6 @@ Sau khi thay binary hoặc sửa `.env`, dùng `systemctl --user restart telegra
 - Forward tin của người cho phép liên kết tài khoản và người ẩn nguồn. Bot trả User ID gốc khi có và chỉ hiển thị tên khi Telegram ẩn ID.
 - Forward bài từ channel và kiểm tra Channel ID cùng ID bài gốc. Đăng `/id` trong channel đã cấp quyền đăng bài cho bot và kiểm tra bot trả Channel ID tại đó.
 - Gửi `/id@TenBot` trong group và trong một forum topic. Kiểm tra Group ID, Topic ID và vị trí tin trả lời. Forward cùng tin vào DM để kiểm tra bot giữ đúng ngữ cảnh của từng ID.
-- Kiểm tra bản build Linux chạy đúng kiến trúc. Kiểm tra cả trường hợp token hợp lệ và trường hợp thiếu token. Journal ghi được lỗi cấu hình mà không lộ token.
+- Chạy `make build` trên Windows, macOS và Linux khi chưa cấu hình token. Kiểm tra tên file theo bảng trên và chạy file trên máy tương ứng. Build chéo cho homelab và kiểm tra file chạy được trên máy đích.
+- Kiểm tra cả trường hợp token hợp lệ và trường hợp thiếu token. Log ghi được lỗi cấu hình mà không lộ token.
 - Gửi `systemctl --user kill --signal=SIGKILL telegram-id-bot.service` và xác nhận systemd khởi động lại tiến trình sau khoảng 10 giây. Sau khi reboot homelab, nhắn cho bot trước khi đăng nhập SSH để kiểm tra khả năng tự chạy lúc boot. Sau đó đăng nhập và xác nhận service đang `active`.
