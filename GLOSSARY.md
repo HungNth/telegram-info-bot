@@ -1,11 +1,11 @@
 # Telegram ID Bot
 
-## Thuật ngữ
+## Terms
 
-**Chat hiện tại** là cuộc trò chuyện nơi bot nhận tin nhắn hoặc lệnh. Khi người dùng chuyển tiếp một bài đăng vào DM, chat hiện tại là DM đó.
+**Current chat** is the conversation where the bot received the message or command. When you forward a channel post to the bot privately, the current chat is the private conversation.
 
-**Người gửi hiện tại** là người hoặc chat đứng tên gửi tin đang được kiểm tra. Khi dùng `/id` để trả lời một tin, đây là người gửi tin được trả lời.
+**Current sender** is the user or chat that sent the message being inspected. When you reply to a message with `/id`, the current sender is the sender of that message.
 
-**Nguồn chuyển tiếp** là người, chat hoặc bài đăng gốc mà Telegram xác định cho một tin được chuyển tiếp. Với người ẩn nguồn, Telegram chỉ cung cấp tên hiển thị.
+**Forward origin** is the user, chat, or channel post that Telegram identifies as the source of a forwarded message. Telegram supplies only a display name for a hidden user.
 
-**Topic ID** xác định chủ đề trong phạm vi một chat. Để chỉ đúng một chủ đề trong nhóm, cần cả Group ID và Topic ID.
+**Topic ID** identifies a topic within a chat. A Group ID and Topic ID together identify a specific topic in a group.

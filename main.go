@@ -17,11 +17,11 @@ import (
 
 func loadToken() (string, error) {
 	if err := godotenv.Load(); err != nil && !errors.Is(err, os.ErrNotExist) {
-		return "", errors.New("không đọc được .env, kiểm tra cú pháp và quyền đọc")
+		return "", errors.New("could not load .env: check its syntax and read permissions")
 	}
 	token := strings.TrimSpace(os.Getenv("TELEGRAM_BOT_TOKEN"))
 	if token == "" {
-		return "", errors.New("thiếu TELEGRAM_BOT_TOKEN")
+		return "", errors.New("TELEGRAM_BOT_TOKEN is missing")
 	}
 	return token, nil
 }
@@ -39,30 +39,41 @@ func main() {
 		bot.WithAllowedUpdates(bot.AllowedUpdates{"message", "channel_post"}),
 		bot.WithErrorsHandler(func(err error) {
 			if errors.Is(err, bot.ErrorConflict) {
-				log.Print("xung đột polling (409), kiểm tra webhook hoặc tiến trình khác dùng cùng token")
+				log.Print("polling conflict (409): check for an active webhook or another process using the same token")
 				return
 			}
-			log.Print("lỗi nhận update từ Telegram")
+			log.Print("could not receive an update from Telegram")
 		}),
 		bot.WithDefaultHandler(func(ctx context.Context, b *bot.Bot, update *models.Update) {
 			reply := replyFor(update, username)
 			if reply != nil {
 				if _, err := b.SendMessage(ctx, reply); err != nil && ctx.Err() == nil {
-					log.Print("không gửi được kết quả, kiểm tra kết nối và quyền gửi tin của bot")
+					log.Print("could not send reply: check the connection and the bot's permissions in this chat")
 				}
 			}
 		}),
 	)
 	if err != nil {
-		log.Fatal("không khởi tạo được Telegram bot")
+		log.Fatal("could not initialize the Telegram bot")
 	}
 	initCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
 	me, err := b.GetMe(initCtx)
 	cancel()
 	if err != nil {
-		log.Fatal("getMe thất bại, kiểm tra TELEGRAM_BOT_TOKEN và kết nối tới Telegram")
+		log.Fatal("getMe failed: check TELEGRAM_BOT_TOKEN and the connection to Telegram")
 	}
 	username = me.Username
-	log.Print("đã bắt đầu nhận tin qua long polling")
+	menuCtx, cancelMenu := context.WithTimeout(ctx, 10*time.Second)
+	registered, err := b.SetMyCommands(menuCtx, &bot.SetMyCommandsParams{
+		Commands: []models.BotCommand{
+			{Command: "id", Description: "Show IDs for this chat and topic"},
+			{Command: "help", Description: "Show how to use the bot in this chat"},
+		},
+	})
+	cancelMenu()
+	if err != nil || !registered {
+		log.Print("could not register the command menu with Telegram. You can still type /id and /help")
+	}
+	log.Print("listening for Telegram updates via long polling")
 	b.Start(ctx)
 }
