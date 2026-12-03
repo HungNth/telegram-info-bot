@@ -61,12 +61,12 @@ To build for a 64-bit ARM Linux homelab from another host, run `make build GOOS=
 
 ## Run as a Linux user service
 
-Follow the [Linux installer instructions](../README.md#install-on-linux). The executable, `.env`, and [tginfo-bot.service](../tginfo-bot.service) share the directory `~/telegram-info-bot`. The unit uses this as its working directory and restarts the bot after 10 seconds if it fails.
+Follow the [Linux installer instructions](../README.md#install-on-linux). The executable, `.env`, and [tginfo-bot.service](../tginfo-bot.service) share the directory `~/self-host/telegram-info-bot`. The unit uses this as its working directory and restarts the bot after 10 seconds if it fails.
 
 When moving from the old layout, use the token in `~/.config/telegram-id-bot/.env` to configure the new installation. Stop and disable the old service using its installed unit name before starting the new one. If the previous setup installed a regular file at `~/.config/systemd/user/tginfo-bot.service`, move that file to a backup location before enabling the new unit so systemd can link it.
 
 ```sh
-cd ~/telegram-info-bot
+cd ~/self-host/telegram-info-bot
 nano .env
 systemctl --user enable "$PWD/tginfo-bot.service"
 systemctl --user start tginfo-bot.service

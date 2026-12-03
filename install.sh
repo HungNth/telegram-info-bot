@@ -11,7 +11,7 @@ esac
 repo=https://github.com/HungNth/telegram-info-bot
 release=$(curl -fsSLI -o /dev/null -w '%{url_effective}' "$repo/releases/latest")
 tag=${release##*/}
-dir="$HOME/telegram-info-bot"
+dir="$HOME/self-host/telegram-info-bot"
 umask 077
 mkdir -p "$dir"
 stage=$(mktemp -d "$dir/.install.XXXXXX")
@@ -30,7 +30,7 @@ mv -f "$stage/tginfo-bot.service" "$dir/tginfo-bot.service"
 
 echo "Installed tginfo-bot $tag for linux/$arch."
 cat <<'COMMANDS'
-cd ~/telegram-info-bot
+cd ~/self-host/telegram-info-bot
 nano .env  # Set TELEGRAM_BOT_TOKEN before starting the bot.
 systemctl --user enable "$PWD/tginfo-bot.service"
 systemctl --user start tginfo-bot.service

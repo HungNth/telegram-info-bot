@@ -11,7 +11,7 @@ curl -fsSL https://raw.githubusercontent.com/HungNth/telegram-info-bot/main/inst
 sh install.sh
 ```
 
-The installer downloads the latest stable release into `~/telegram-info-bot`. Set `TELEGRAM_BOT_TOKEN` in the new `.env`, then run the systemd commands printed by the installer. To update, rerun the installer and follow its restart instructions. Your existing `.env` is preserved. For an installation using the previous directory layout, see [Linux user service setup](docs/telegram-id-bot.md#run-as-a-linux-user-service).
+The installer downloads the latest stable release into `~/self-host/telegram-info-bot`. Set `TELEGRAM_BOT_TOKEN` in the new `.env`, then run the systemd commands printed by the installer. To update, rerun the installer and follow its restart instructions. Your existing `.env` is preserved. For an installation using the previous directory layout, see [Linux user service setup](docs/telegram-id-bot.md#run-as-a-linux-user-service).
 
 ## Download a binary
 

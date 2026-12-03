@@ -33,7 +33,7 @@ run_install() {
     env HOME="$tmp/user" PATH="$tmp/bin:$PATH" CPU="$1" EXPECT_ARCH="$2" sh install.sh
 }
 
-dir="$tmp/user/telegram-info-bot"
+dir="$tmp/user/self-host/telegram-info-bot"
 run_install x86_64 amd64
 test -x "$dir/tginfo-bot"
 test "$(cat "$dir/tginfo-bot")" = "amd64 binary"
