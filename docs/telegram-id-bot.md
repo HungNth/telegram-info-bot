@@ -24,6 +24,7 @@ In groups, `/id@YourBot` explicitly addresses the bot when Privacy Mode is enabl
 - **Current sender** comes from `sender_chat` when a message was sent on behalf of a chat, otherwise from `from` when present. A channel post can omit the author's User ID.
 - **Topic ID** comes from `message_thread_id` when `is_topic_message` is true. Pass it to `SendMessageParams.MessageThreadID` for the reply. If it is missing, report the other fields and tell the user that Telegram did not provide a Topic ID.
 - When `/id` is a reply, inspect the sender and forward origin of the message being replied to. Take the destination chat and topic from the command itself.
+- **Tap-to-copy IDs**: Format all six reported numeric IDs (Chat ID, Group ID, Channel ID, Topic ID, User ID, and Message ID) as Telegram HTML inline code across Current chat, Current sender, and Forward origin so users can tap or click to copy the exact value (including the leading `-` on negative Group IDs and Channel IDs). Keep field labels, names, `@username` mentions, missing-ID notices, and `/help` replies plain text, and HTML-escape dynamic names, titles, and usernames.
 
 | `forward_origin.type` | Source fields | Forward origin shown |
 | --- | --- | --- |
@@ -89,11 +90,11 @@ After replacing the binary or editing `.env`, run `systemctl --user restart tgin
 
 ## Acceptance checks
 
-- Start the bot and type `/` in a private chat and in a group. Check that both commands have English descriptions. Send `/help` privately and `/help@YourBot` inside a topic. Tap the suggested ID command and verify the Group ID, Topic ID, and reply location.
-- Send text and media privately. Check the User ID, name, and Chat ID, including for an account without a username.
-- Forward messages from a visible user and a hidden user. Check that only the visible user's forward origin includes a User ID.
-- Forward a channel post and check the Channel ID and original Message ID. Post `/id` in a channel where the bot can publish and check its response there.
-- Send `/id@YourBot` in a group and a forum topic. Forward the same message privately and verify which chat, sender, and origin each ID belongs to.
+- Start the bot and type `/` in a private chat and in a group. Check that both commands have English descriptions. Send `/help` privately and `/help@YourBot` inside a topic, confirming `/id` and `/id@YourBot` stay tappable commands. Tap the suggested ID command and verify the Group ID, Topic ID, and reply location.
+- Send text and media privately. Check the User ID, name, and Chat ID, including for an account without a username. Tap each ID to confirm only the exact numeric value copies, and tap `@username` to confirm it still opens the profile.
+- Forward messages from a visible user and a hidden user. Check that only the visible user's forward origin includes a User ID, and that missing-ID notices remain plain text.
+- Forward a channel post and check the Channel ID and original Message ID, tapping each independently to confirm the negative Channel ID includes its leading `-`. Post `/id` in a channel where the bot can publish and check its response there.
+- Send `/id@YourBot` in a group and a forum topic, including a group or user with `<`, `>`, `&`, `"`, or `'` in its name or title. Verify the reply renders the exact characters cleanly and that tapping Group ID copies the leading `-`. Forward the same message privately and verify which chat, sender, and origin each ID belongs to.
 - Build without a token on Windows, macOS, and Linux. Check the executable name and run it on the target OS. Cross-compile for the homelab and run the binary on its target CPU.
 - Check startup with a valid token and with no token configured. Confirm that the configuration error keeps credentials out of logs.
 - On a test deployment, run `systemctl --user kill --signal=SIGKILL tginfo-bot.service` and verify it restarts after about 10 seconds. Reboot and message the bot before logging in over SSH, then check that the service is active.
