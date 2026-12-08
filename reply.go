@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"html"
 	"strings"
 
 	"github.com/go-telegram/bot"
@@ -53,12 +54,12 @@ func replyFor(update *models.Update, username string) *bot.SendMessageParams {
 	}
 
 	var text strings.Builder
-	fmt.Fprintf(&text, "Current chat (%s)\n%s", msg.Chat.Type, chatInfo(msg.Chat))
+	fmt.Fprintf(&text, "Current chat (%s)\n%s", html.EscapeString(string(msg.Chat.Type)), chatInfo(msg.Chat))
 	if msg.IsTopicMessage {
 		if msg.MessageThreadID == 0 {
 			text.WriteString("\nTelegram did not provide a Topic ID.")
 		} else {
-			fmt.Fprintf(&text, "\nTopic ID: %d", msg.MessageThreadID)
+			fmt.Fprintf(&text, "\nTopic ID: <code>%d</code>", msg.MessageThreadID)
 		}
 	}
 	switch {
@@ -72,15 +73,16 @@ func replyFor(update *models.Update, username string) *bot.SendMessageParams {
 		case origin.MessageOriginUser != nil:
 			fmt.Fprintf(&text, "\n\nForward origin\n%s", userInfo(origin.MessageOriginUser.SenderUser))
 		case origin.MessageOriginHiddenUser != nil:
-			fmt.Fprintf(&text, "\n\nForward origin\nName: %s\nTelegram did not provide a User ID.", origin.MessageOriginHiddenUser.SenderUserName)
+			fmt.Fprintf(&text, "\n\nForward origin\nName: %s\nTelegram did not provide a User ID.", html.EscapeString(origin.MessageOriginHiddenUser.SenderUserName))
 		case origin.MessageOriginChat != nil:
 			fmt.Fprintf(&text, "\n\nForward origin\n%s", chatInfo(origin.MessageOriginChat.SenderChat))
 		case origin.MessageOriginChannel != nil:
 			post := origin.MessageOriginChannel
-			fmt.Fprintf(&text, "\n\nForward origin\n%s\nMessage ID: %d", chatInfo(post.Chat), post.MessageID)
+			fmt.Fprintf(&text, "\n\nForward origin\n%s\nMessage ID: <code>%d</code>", chatInfo(post.Chat), post.MessageID)
 		}
 	}
 	reply.Text = text.String()
+	reply.ParseMode = models.ParseModeHTML
 	return reply
 }
 
@@ -92,18 +94,18 @@ func chatInfo(chat models.Chat) string {
 	case models.ChatTypeChannel:
 		label = "Channel ID"
 	}
-	info := fmt.Sprintf("%s: %d", label, chat.ID)
+	info := fmt.Sprintf("%s: <code>%d</code>", label, chat.ID)
 	if chat.Title != "" {
-		info += "\nName: " + chat.Title
+		info += "\nName: " + html.EscapeString(chat.Title)
 	}
 	return info
 }
 
 func userInfo(user models.User) string {
 	name := strings.TrimSpace(user.FirstName + " " + user.LastName)
-	info := fmt.Sprintf("User ID: %d\nName: %s", user.ID, name)
+	info := fmt.Sprintf("User ID: <code>%d</code>\nName: %s", user.ID, html.EscapeString(name))
 	if user.Username != "" {
-		info += "\n@" + user.Username
+		info += "\n@" + html.EscapeString(user.Username)
 	}
 	return info
 }
